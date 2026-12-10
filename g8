@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Team 8 - Infotact Internship Project</title>
+</head>
+<body>
+    <h1>Infotact Internship Project</h1>
+    <h2>Team 8</h2>
+
+    <h3>Team Members</h3>
+    <ul>
+        <li>HARSHA L (Team Leader)</li>
+        <li>SACHIADANANDA D</li>
+        <li>RAHUL R</li>
+        <li>Tapasvi Madhak</li>
+    </ul>
+
+    <p>Project development started.</p>
+</body>
+</html>
