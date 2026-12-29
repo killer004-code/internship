@@ -1,0 +1,95 @@
+name: CryptoBOM-Guard tests
+
+on:
+  push:
+    paths:
+      - "cryptobom-guard/**"
+      - ".github/workflows/cryptobom-guard.yml"
+  pull_request:
+    paths:
+      - "cryptobom-guard/**"
+      - ".github/workflows/cryptobom-guard.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cryptobom-guard
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
+
+  rust-ast:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cryptobom-guard/integrations/rust-ast-scanner
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Check Rust AST scanner
+        run: cargo check
+
+  go-tls:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cryptobom-guard/integrations/go-tlsfingerprinter
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Format Go TLS fingerprinter
+        run: test -z "$(gofmt -l .)"
+      - name: Build Go TLS fingerprinter
+        run: go build ./...
+
+  go-passive-tls:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cryptobom-guard/integrations/go-passive-tls-sniffer
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install packet capture headers
+        run: sudo apt-get update && sudo apt-get install -y libpcap-dev
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Download Go dependencies
+        run: go mod tidy
+      - name: Build passive TLS sniffer
+        run: go build ./...
+
+  react-dashboard:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cryptobom-guard/dashboard-react
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dashboard dependencies
+        run: npm install
+      - name: Build dashboard
+        run: npm run build

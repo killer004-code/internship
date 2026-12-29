@@ -1,0 +1,34 @@
+{
+	"folders": [
+		{
+			"path": ".venv"
+		},
+		{
+			"path": "api"
+		},
+		{
+			"path": "dashboard"
+		},
+		{
+			"path": "dashboard-react"
+		},
+		{
+			"path": "integrations"
+		},
+		{
+			"path": "examples"
+		},
+		{
+			"path": "reports"
+		},
+		{
+			"path": "rules"
+		},
+		{
+			"path": "scanner"
+		},
+		{
+			"path": "tests"
+		}
+	]
+}

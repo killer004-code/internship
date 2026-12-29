@@ -1,0 +1,12 @@
+output/
+tmp/
+*.docx
+*.pdf
+cryptobom-guard/__pycache__/
+cryptobom-guard/**/__pycache__/
+cryptobom-guard/*.pyc
+cryptobom-guard/**/*.pyc
+cryptobom-guard/reports/*.json
+cryptobom-guard/dashboard-react/node_modules/
+cryptobom-guard/dashboard-react/dist/
+cryptobom-guard/**/target/
