@@ -14,6 +14,7 @@ from scanner.cbom import build_cbom
 from scanner.engine import scan_path
 from scanner.audit import run_discovery_audit
 from scanner.tls import fingerprint_endpoint
+from scanner.reporting import build_risk_summary
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -127,3 +128,10 @@ def list_scans():
 @app.get("/v1/scans/{scan_id}")
 def get_scan(scan_id: str):
     return json.loads(_safe_report_path(scan_id).read_text(encoding="utf-8"))
+
+
+@app.get("/v1/scans/{scan_id}/summary")
+def get_scan_summary(scan_id: str):
+    """Return the compact risk report used by dashboards and report exports."""
+    report = json.loads(_safe_report_path(scan_id).read_text(encoding="utf-8"))
+    return build_risk_summary(report)

@@ -16,6 +16,7 @@ Available routes include:
 - `POST /v1/audits` for source, binary, deployment inventory, policy, and remediation output
 - `POST /v1/tls/fingerprint` for an active TLS endpoint fingerprint
 - `GET /v1/scans` and `GET /v1/scans/{scan_id}` for stored reports
+- `GET /v1/scans/{scan_id}/summary` for a compact risk-analysis report
 
 Example request:
 

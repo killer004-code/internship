@@ -38,6 +38,11 @@ class ApiTests(unittest.TestCase):
                 scan_id = response.json()["scanId"]
                 self.assertEqual(response.json()["findings"], 1)
                 self.assertEqual(self.request("GET", f"/v1/scans/{scan_id}").status_code, 200)
+                summary = self.request("GET", f"/v1/scans/{scan_id}/summary")
+                self.assertEqual(summary.status_code, 200)
+                self.assertEqual(summary.json()["totalFindings"], 1)
+                self.assertEqual(summary.json()["severityCounts"]["critical"], 1)
+                self.assertEqual(summary.json()["quantumVulnerable"], 0)
                 listed = self.request("GET", "/v1/scans").json()["scans"]
                 self.assertEqual(listed[0]["asset"], "test-service")
             main.REPORT_DIR = original_report_dir
