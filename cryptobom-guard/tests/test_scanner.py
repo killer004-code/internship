@@ -60,6 +60,47 @@ class ScannerTests(unittest.TestCase):
             self.assertEqual(len(inventory["containers"]), 1)
             self.assertEqual(len(inventory["kubernetes"]), 1)
 
+    def test_detects_weak_modes_legacy_ciphers_and_asymmetric(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "legacy.py"
+            source.write_text(
+                "cipher = AES.new(key, AES.MODE_ECB)\n"
+                "stream = ARC4.new(key)\n"
+                "key = dsa.generate_private_key(key_size=1024)\n"
+                "params = dh.generate_parameters(generator=2, key_size=1024)\n",
+                encoding="utf-8",
+            )
+            findings = scan_path(directory)
+            by_algo = {item.algorithm: item for item in findings}
+            self.assertIn("AES-ECB", by_algo)
+            self.assertEqual(by_algo["AES-ECB"].severity, "high")
+            self.assertIn("RC4", by_algo)
+            self.assertEqual(by_algo["RC4"].severity, "critical")
+            self.assertIn("DSA", by_algo)
+            self.assertTrue(by_algo["DSA"].quantum_vulnerable)
+            self.assertIn("DH", by_algo)
+            self.assertTrue(by_algo["DH"].quantum_vulnerable)
+
+    def test_detects_pqc_primitives_without_false_dsa_match(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "pqc_config.yaml"
+            source.write_text(
+                "kem: ML-KEM-768\n"
+                "signature: ML-DSA-65\n"
+                "backup_sig: SLH-DSA\n",
+                encoding="utf-8",
+            )
+            findings = scan_path(directory)
+            by_algo = {item.algorithm: item for item in findings}
+            self.assertIn("ML-KEM", by_algo)
+            self.assertIn("ML-DSA", by_algo)
+            self.assertIn("SLH-DSA", by_algo)
+            self.assertNotIn("DSA", by_algo)
+            for name in ("ML-KEM", "ML-DSA", "SLH-DSA"):
+                self.assertEqual(by_algo[name].category, "pqc")
+                self.assertFalse(by_algo[name].quantum_vulnerable)
+                self.assertEqual(by_algo[name].risk_score, 10)
+
 
 if __name__ == "__main__":
     unittest.main()

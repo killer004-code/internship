@@ -3,7 +3,7 @@ from pathlib import Path
 from .models import Finding
 from .rules import COMPILED_RULES, recommendation
 
-EXTENSIONS = {".py", ".java", ".go", ".c", ".h", ".cc", ".cpp", ".hpp", ".yaml", ".yml", ".json", ".properties"}
+EXTENSIONS = {".py", ".java", ".go", ".c", ".h", ".cc", ".cpp", ".hpp", ".js", ".ts", ".rs", ".toml", ".yaml", ".yml", ".json", ".properties"}
 
 
 def scan_file(path: Path, asset: str):
