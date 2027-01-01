@@ -6,6 +6,7 @@ from scanner.binary import scan_binary_path
 from scanner.policy import evaluate_policy
 from scanner.remediation import build_remediation_plan
 from scanner.inventory import discover_deployment_assets
+from scanner.reporting import build_risk_summary, classify_risk_level, compute_quantum_readiness
 
 
 class ScannerTests(unittest.TestCase):
@@ -100,6 +101,41 @@ class ScannerTests(unittest.TestCase):
                 self.assertEqual(by_algo[name].category, "pqc")
                 self.assertFalse(by_algo[name].quantum_vulnerable)
                 self.assertEqual(by_algo[name].risk_score, 10)
+
+    def test_risk_summary_computes_quantum_readiness_and_breakdowns(self):
+        self.assertEqual(classify_risk_level(0), "none")
+        self.assertEqual(classify_risk_level(95), "critical")
+        self.assertEqual(compute_quantum_readiness([]), 100)
+
+        with tempfile.TemporaryDirectory() as directory:
+            pqc_file = Path(directory) / "pqc.yaml"
+            pqc_file.write_text("kem: ML-KEM-768\nsig: ML-DSA-65\n", encoding="utf-8")
+            pqc_report = build_cbom(directory, scan_path(directory))
+            pqc_summary = build_risk_summary(pqc_report)
+            self.assertEqual(pqc_summary["riskLevel"], "low")
+            self.assertEqual(pqc_summary["quantumReadinessScore"], 100)
+            self.assertEqual(pqc_summary["pqcAdopted"], 2)
+            self.assertEqual(pqc_summary["categoryCounts"].get("pqc"), 2)
+
+        report = build_cbom("examples", scan_path("examples"))
+        summary = build_risk_summary(report)
+        self.assertIn(summary["riskLevel"], {"high", "critical"})
+        self.assertLess(summary["quantumReadinessScore"], 100)
+        self.assertGreater(summary["averageRiskScore"], 0)
+        self.assertIn("MD5", summary["algorithmCounts"])
+        self.assertEqual(sum(summary["severityCounts"].values()), summary["totalFindings"])
+
+    def test_cbom_includes_quantum_readiness_and_severity_breakdown(self):
+        report = build_cbom("examples", scan_path("examples"))
+        ext = report["x-cryptobom-guard"]
+        self.assertIn("riskLevel", ext)
+        self.assertIn("quantumReadinessScore", ext)
+        self.assertIn("severityCounts", ext)
+        self.assertIn("categoryCounts", ext)
+        self.assertIn("algorithmCounts", ext)
+        prop_names = {prop["name"] for prop in report["properties"]}
+        self.assertIn("cryptobom:quantumReadinessScore", prop_names)
+        self.assertIn("cryptobom:riskLevel", prop_names)
 
 
 if __name__ == "__main__":
