@@ -9,11 +9,11 @@ from .policy import evaluate_policy
 from .remediation import build_remediation_plan
 
 
-def run_discovery_audit(root: str, max_score=70):
+def run_discovery_audit(root: str, max_score=70, exclude=None):
     root_path = Path(root).resolve()
     if not root_path.exists():
         raise FileNotFoundError(f"Scan path does not exist: {root}")
-    source_findings = scan_path(str(root_path))
+    source_findings = scan_path(str(root_path), exclude=exclude)
     binary_findings = scan_binary_path(str(root_path))
     findings = source_findings + binary_findings
     report = build_cbom(str(root_path), findings, asset_name=root_path.name)

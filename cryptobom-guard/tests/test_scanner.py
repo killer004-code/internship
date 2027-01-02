@@ -1,5 +1,7 @@
-import json, tempfile, unittest
+import io, json, tempfile, unittest
+from contextlib import redirect_stdout
 from pathlib import Path
+from scanner import cli
 from scanner.engine import scan_path
 from scanner.cbom import build_cbom
 from scanner.binary import scan_binary_path
@@ -136,6 +138,44 @@ class ScannerTests(unittest.TestCase):
         prop_names = {prop["name"] for prop in report["properties"]}
         self.assertIn("cryptobom:quantumReadinessScore", prop_names)
         self.assertIn("cryptobom:riskLevel", prop_names)
+
+    def test_scan_path_respects_exclude_patterns_and_default_ignores(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "app.py").write_text("hashlib.md5(b'x')\n", encoding="utf-8")
+            (root / "vendor").mkdir()
+            (root / "vendor" / "legacy.py").write_text("DES.new(key)\n", encoding="utf-8")
+            (root / "node_modules").mkdir()
+            (root / "node_modules" / "lib.js").write_text("RSA.generate(1024)\n", encoding="utf-8")
+            (root / "mock_crypto.py").write_text("hashlib.sha1(b'x')\n", encoding="utf-8")
+
+            default_algos = {item.algorithm for item in scan_path(directory)}
+            self.assertIn("MD5", default_algos)
+            self.assertIn("DES", default_algos)
+            self.assertNotIn("RSA-1024", default_algos)
+
+            filtered_algos = {item.algorithm for item in scan_path(directory, exclude=["vendor/*", "*mock*"])}
+            self.assertEqual(filtered_algos, {"MD5"})
+
+    def test_cli_scan_supports_exclude_and_summary_flag(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "app.py").write_text("hashlib.md5(b'x')\n", encoding="utf-8")
+            (root / "ignored").mkdir()
+            (root / "ignored" / "old.py").write_text("DES.new(key)\n", encoding="utf-8")
+            output_file = root / "cbom.json"
+
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                code = cli.main(["scan", str(root), "--exclude", "ignored/*", "--output", str(output_file), "--summary"])
+
+            self.assertEqual(code, 0)
+            self.assertTrue(output_file.exists())
+            summary = json.loads(buf.getvalue())
+            self.assertEqual(summary["totalFindings"], 1)
+            self.assertIn("MD5", summary["algorithmCounts"])
+            self.assertNotIn("DES", summary["algorithmCounts"])
+            self.assertIn("quantumReadinessScore", summary)
 
 
 if __name__ == "__main__":
